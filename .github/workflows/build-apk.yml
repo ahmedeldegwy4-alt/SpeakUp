@@ -17,7 +17,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
       - run: npm ci
       - run: npx esbuild src/main.js --bundle --format=iife --target=chrome90 --outfile=www/app.js
       - run: npx cap sync android
