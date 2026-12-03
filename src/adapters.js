@@ -39,6 +39,31 @@ async function openaiStyle(urls, key, model, messages, json) {
   }
   throw lastErr || { code: 'net' };
 }
+
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), ms))]);
+async function gemini(model, messages) {
+  const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
+  const models = [model, 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest'].filter((x, i, s) => x && s.indexOf(x) === i);
+  let last = null;
+  for (const md of models) {
+    let res, j;
+    try {
+      res = await withTimeout(fetch('https://generativelanguage.googleapis.com/v1beta/models/' + md + ':generateContent', {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': SET.apiKey },
+        body: JSON.stringify({ contents, generationConfig: { responseMimeType: 'application/json', temperature: 0.8 } })
+      }), 30000);
+      j = await res.json().catch(() => null);
+    } catch (e) { last = e && e.code ? e : { code: 'net', message: String(e && e.message || e) }; continue; }
+    const msg = j && j.error && j.error.message;
+    if (res.status === 404 || res.status === 503 || res.status === 500) { last = { code: 'api', message: md + ': ' + (msg || res.status) }; continue; }
+    if (res.status === 429) throw { code: 'busy', message: msg };
+    if (!res.ok) throw { code: 'api', message: msg || ('HTTP ' + res.status) };
+    const t = j && j.candidates && j.candidates[0] && j.candidates[0].content && (j.candidates[0].content.parts || []).map(x => x.text || '').join('');
+    if (t) return t;
+    last = { code: 'api', message: 'رد فاضي من ' + md };
+  }
+  throw last || { code: 'net' };
+}
 export const sample = {
   async json(input, opts = {}) {
     const p = SET.provider === 'claude' ? 'claude' : 'gemini';
@@ -56,10 +81,8 @@ export const sample = {
       const j = await res.json();
       if (!res.ok) throw { code: 'api', message: (j.error && j.error.message) || ('HTTP ' + res.status) };
       text = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
-    } else if (p === 'gemini') {
-      text = await openaiStyle(['https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'], SET.apiKey, model, messages, true);
     } else {
-      text = await openaiStyle(['https://text.pollinations.ai/openai', 'https://gen.pollinations.ai/v1/chat/completions'], SET.apiKey || '', model, messages, false);
+      text = await gemini(model, messages);
     }
     return parseJSON(text);
   }

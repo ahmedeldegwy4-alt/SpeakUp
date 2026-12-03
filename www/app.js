@@ -723,38 +723,36 @@
     const a = t.indexOf("{"), b = t.lastIndexOf("}");
     return JSON.parse(a >= 0 ? t.slice(a, b + 1) : t);
   }
-  var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  async function openaiStyle(urls, key, model, messages, json) {
-    let lastErr = null;
-    for (const url of urls) {
-      for (let attempt = 0; attempt < 3; attempt++) {
-        try {
-          const h = { "content-type": "application/json" };
-          if (key) h.authorization = "Bearer " + key;
-          const body = { model, messages };
-          if (json) body.response_format = { type: "json_object" };
-          const res = await fetch(url, { method: "POST", headers: h, body: JSON.stringify(body) });
-          if (res.status === 429 || res.status >= 500) {
-            lastErr = { code: "busy", message: "HTTP " + res.status };
-            await sleep(attempt ? 16e3 : 6e3);
-            continue;
-          }
-          const j = await res.json().catch(() => null);
-          if (!res.ok || !j) {
-            lastErr = { code: "api", message: j && j.error && (j.error.message || j.error) || "HTTP " + res.status };
-            break;
-          }
-          const c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
-          if (c) return c;
-          lastErr = { code: "api", message: "empty" };
-          break;
-        } catch (e) {
-          lastErr = { code: "net", message: String(e && e.message || e) };
-          break;
-        }
+  var withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: "timeout" }), ms))]);
+  async function gemini(model, messages) {
+    const contents = messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
+    const models = [model, "gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest"].filter((x, i, s) => x && s.indexOf(x) === i);
+    let last2 = null;
+    for (const md of models) {
+      let res, j;
+      try {
+        res = await withTimeout(fetch("https://generativelanguage.googleapis.com/v1beta/models/" + md + ":generateContent", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": SET.apiKey },
+          body: JSON.stringify({ contents, generationConfig: { responseMimeType: "application/json", temperature: 0.8 } })
+        }), 3e4);
+        j = await res.json().catch(() => null);
+      } catch (e) {
+        last2 = e && e.code ? e : { code: "net", message: String(e && e.message || e) };
+        continue;
       }
+      const msg = j && j.error && j.error.message;
+      if (res.status === 404 || res.status === 503 || res.status === 500) {
+        last2 = { code: "api", message: md + ": " + (msg || res.status) };
+        continue;
+      }
+      if (res.status === 429) throw { code: "busy", message: msg };
+      if (!res.ok) throw { code: "api", message: msg || "HTTP " + res.status };
+      const t = j && j.candidates && j.candidates[0] && j.candidates[0].content && (j.candidates[0].content.parts || []).map((x) => x.text || "").join("");
+      if (t) return t;
+      last2 = { code: "api", message: "\u0631\u062F \u0641\u0627\u0636\u064A \u0645\u0646 " + md };
     }
-    throw lastErr || { code: "net" };
+    throw last2 || { code: "net" };
   }
   var sample = {
     async json(input, opts = {}) {
@@ -773,10 +771,8 @@
         const j = await res.json();
         if (!res.ok) throw { code: "api", message: j.error && j.error.message || "HTTP " + res.status };
         text = (j.content || []).filter((c) => c.type === "text").map((c) => c.text).join("");
-      } else if (p === "gemini") {
-        text = await openaiStyle(["https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"], SET.apiKey, model, messages, true);
       } else {
-        text = await openaiStyle(["https://text.pollinations.ai/openai", "https://gen.pollinations.ai/v1/chat/completions"], SET.apiKey || "", model, messages, false);
+        text = await gemini(model, messages);
       }
       return parseJSON(text);
     }
@@ -887,8 +883,10 @@
   // src/main.js
   {
     let errMsg = function(e) {
+      if (e && e.code === "timeout") return "\u0627\u0644\u0631\u062F \u0627\u062A\u0623\u062E\u0631 \u0623\u0643\u062A\u0631 \u0645\u0646 30 \u062B\u0627\u0646\u064A\u0629. \u0627\u062A\u0623\u0643\u062F \u0645\u0646 \u0627\u0644\u0646\u062A \u0648\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A.";
+      if (e && e.code === "net") return "\u0645\u0634\u0643\u0644\u0629 \u0627\u062A\u0635\u0627\u0644: " + (e.message || "");
       if (e && e.code === "no_key") return "\u062D\u0637 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \xAB\u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A\xBB \u0627\u0644\u0623\u0648\u0644.";
-      if (e && e.code === "busy") return "\u0648\u0635\u0644\u062A \u0644\u062D\u062F \u0627\u0644\u0627\u0633\u062A\u062E\u062F\u0627\u0645 \u0627\u0644\u0645\u062C\u0627\u0646\u064A \u0641\u064A \u0627\u0644\u062F\u0642\u064A\u0642\u0629. \u0627\u0633\u062A\u0646\u0649 \u062F\u0642\u064A\u0642\u0629 \u0648\u0643\u0645\u0651\u0644.";
+      if (e && e.code === "busy") return "\u0648\u0635\u0644\u062A \u0644\u062D\u062F \u0627\u0644\u0627\u0633\u062A\u062E\u062F\u0627\u0645 \u0627\u0644\u0645\u062C\u0627\u0646\u064A. \u0627\u0633\u062A\u0646\u0649 \u062F\u0642\u064A\u0642\u0629 \u0648\u0643\u0645\u0651\u0644. (" + (e.message || "").slice(0, 120) + ")";
       if (e && e.code === "api") return "\u062E\u0637\u0623 \u0645\u0646 \u062E\u062F\u0645\u0629 \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064A: " + e.message;
       return "\u0645\u0641\u064A\u0634 \u0625\u0646\u062A\u0631\u0646\u062A \u0623\u0648 \u062D\u0635\u0644\u062A \u0645\u0634\u0643\u0644\u0629. \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A.";
     }, setupSettings = function() {

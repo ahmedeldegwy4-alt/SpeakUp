@@ -42,7 +42,7 @@ async function load(){
     if(state==='idle'&&reason==='ended'&&scen&&!busy){const t=heard;heard='';$('#partial').textContent='';if(t.trim())sendMine(t);else $('#st').textContent='ماسمعتش حاجة — دوس الميكروفون وجرّب تاني.'}});
 })();
 
-function errMsg(e){if(e&&e.code==='no_key')return 'حط المفتاح في «الإعدادات» الأول.';if(e&&e.code==='busy')return 'وصلت لحد الاستخدام المجاني في الدقيقة. استنى دقيقة وكمّل.';if(e&&e.code==='api')return 'خطأ من خدمة الذكاء الاصطناعي: '+e.message;return 'مفيش إنترنت أو حصلت مشكلة. جرّب تاني.'}
+function errMsg(e){if(e&&e.code==='timeout')return 'الرد اتأخر أكتر من 30 ثانية. اتأكد من النت وجرّب تاني.';if(e&&e.code==='net')return 'مشكلة اتصال: '+(e.message||'');if(e&&e.code==='no_key')return 'حط المفتاح في «الإعدادات» الأول.';if(e&&e.code==='busy')return 'وصلت لحد الاستخدام المجاني. استنى دقيقة وكمّل. ('+((e.message||'').slice(0,120))+')';if(e&&e.code==='api')return 'خطأ من خدمة الذكاء الاصطناعي: '+e.message;return 'مفيش إنترنت أو حصلت مشكلة. جرّب تاني.'}
 function setupSettings(){
   const show=()=>{const p=$('#prov').value;$('#keyhelp').textContent=p==='gemini'?'مجاني: افتح aistudio.google.com بحساب جوجل ← Get API key ← Create API key، وانسخه هنا.':p==='claude'?'مفتاح مدفوع من platform.claude.com ← Settings ← API keys.':'';$('#cm').placeholder=DEF[p][0];$('#em').placeholder=DEF[p][1]};
   $('#prov').value=SET.provider==='claude'?'claude':'gemini';$('#key').value=SET.apiKey;$('#cm').value=SET.chatModel;$('#em').value=SET.evalModel;$('#hf').checked=SET.handsFree;$('#slow').checked=SET.slow;show();
