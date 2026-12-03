@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Speak Up — مدرب المحادثة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, encouraging coach; honest scores, no fake praise
+   IDEA: a boarding pass / meeting badge — each session is a trip you take
+   PICTURE: big live mic orb with the conversation transcript as the working surface
+   COLOUR and TYPE: white ground, ink #13202b, coral #ff5a36 accent, sky #dff1ff support; Plex Arabic + Manrope
+   LAYOUT: tabs on top, the talk screen is the picture; stacked single column on phone */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1820);--ink:light-dark(#13202b,#eef3f7);--mute:light-dark(#5d6b78,#9fb0bf);--sky:light-dark(#dff1ff,#18324a);--card:light-dark(#f4f8fb,#16232e);--line:light-dark(#dbe4ec,#26384a);--acc:#ff5a36;--ok:light-dark(#0f7b5a,#4fd1a5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+.en{direction:ltr;text-align:left;font-family:Manrope,"IBM Plex Sans Arabic",sans-serif}
+header{background:var(--sky);padding:calc(18px + env(safe-area-inset-top)) max(5vw,16px) 0}
+h1{margin:0;font:800 30px/1.1 Manrope,sans-serif;letter-spacing:-.5px}
+.sub{margin:4px 0 12px;color:var(--mute);font-size:14px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{flex:none;border:0;background:none;color:var(--ink);font:600 15px "IBM Plex Sans Arabic";padding:12px 14px;border-radius:12px 12px 0 0;cursor:pointer;min-height:44px}
+nav button.on{background:var(--bg)}
+main{max-width:760px;margin:0 auto;padding:18px max(4vw,14px) 60px}
+.view{display:none}.view.on{display:block}
+label{font-size:14px;color:var(--mute)}
+select,input,textarea{width:100%;font:16px "IBM Plex Sans Arabic";padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:44px}
+.row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+.btn{border:0;border-radius:999px;padding:11px 20px;font:700 15px "IBM Plex Sans Arabic";cursor:pointer;min-height:44px;background:var(--ink);color:var(--bg)}
+.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.acc{background:var(--acc);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.stage{background:var(--card);border-radius:22px;padding:16px;min-height:300px;max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:10px 14px;border-radius:16px;font-size:17px}
+.msg.ai{background:var(--sky);align-self:flex-end;border-bottom-left-radius:4px}
+.msg.me{background:var(--bg);border:1px solid var(--line);align-self:flex-start;border-bottom-right-radius:4px}
+.fix{align-self:flex-start;font-size:14px;border-inline-start:3px solid var(--acc);padding:4px 10px;max-width:92%}
+.fix b{color:var(--acc)}
+.empty{color:var(--mute);margin:auto;text-align:center;padding:20px}
+.dock{display:flex;align-items:center;justify-content:center;gap:14px;margin:18px 0 8px;flex-wrap:wrap}
+.orb{width:96px;height:96px;border-radius:50%;border:0;background:var(--acc);color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 10px 26px rgba(255,90,54,.35)}
+.orb svg{width:40px;height:40px}
+.orb.live{animation:pulse 1.2s infinite}
+.orb.busy{background:var(--mute);box-shadow:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,90,54,.55)}100%{box-shadow:0 0 0 26px rgba(255,90,54,0)}}
+@media(prefers-reduced-motion:reduce){.orb.live{animation:none;outline:4px solid var(--acc)}}
+.status{text-align:center;color:var(--mute);font-size:14px;min-height:24px}
+.partial{text-align:left;direction:ltr;color:var(--mute);font-style:italic;min-height:24px}
+.typed{display:none;gap:8px;margin-top:8px}.typed.on{display:flex}
+.card{background:var(--card);border-radius:18px;padding:16px;margin:12px 0}
+.card h3{margin:0 0 8px;font-size:18px}
+.bars div{display:grid;grid-template-columns:7em minmax(0,1fr) 3em;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.num{text-align:left;font-family:Manrope;font-weight:700}
+.big{font:800 clamp(40px,10vw,64px)/1 Manrope;color:var(--acc)}
+.goal{display:flex;gap:6px;margin:10px 0}.goal span{flex:1;height:14px;border-radius:7px;background:var(--line)}.goal span.ok{background:var(--ok)}
+.ph{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
+.ph small{display:block;color:var(--mute)}
+.ph .acts{display:flex;gap:6px;flex:none}
+.ic{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;min-width:44px;min-height:44px;cursor:pointer;font:600 13px "IBM Plex Sans Arabic"}
+.line{padding:8px 0;border-bottom:1px dashed var(--line)}
+.line.now{color:var(--acc)}
+.who{font-weight:800;margin-inline-end:6px}
+ul{padding-inline-start:20px}
+.grad{background:linear-gradient(135deg,var(--acc),#ffb347);color:#fff;border-radius:22px;padding:22px;text-align:center}
+.grad h2{font:800 30px/1.1 Manrope;margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px;border-bottom:1px solid var(--line);text-align:start}
+@media(max-width:600px){.row{grid-template-columns:1fr}.msg{font-size:16px}}
+</style>
+</head>
+<body>
+<header>
+  <h1 class="en">Speak Up</h1>
+  <p class="sub">مدرب محادثة إنجليزي — كلام حقيقي، تصحيح فوري، وتقدّم بيتقاس بأمانة</p>
+  <nav>
+    <button class="on" data-v="talk">كلّمني</button>
+    <button data-v="listen">اسمع وقلّد</button>
+    <button data-v="words">جملي</button>
+    <button data-v="prog">مستواي</button>
+    <button data-v="set">الإعدادات</button>
+  </nav>
+</header>
+<main>
+<section class="view on" id="talk">
+  <div class="row">
+    <div><label for="scen">الموقف</label><select id="scen"></select></div>
+    <div><label for="lvl">مستوى الكلام معاك</label><select id="lvl"><option value="A2">بسيط وبطيء</option><option value="B1" selected>متوسط</option><option value="B2">طبيعي</option><option value="C1">سريع زي الأجانب</option></select></div>
+  </div>
+  <div class="stage" id="chat"><p class="empty">اختار موقف ودوس «ابدأ». هيكلمك بالإنجليزي، وانت ترد بصوتك.<br>بعد كل رد هيظهرلك التصحيح بالعربي.</p></div>
+  <div class="partial" id="partial"></div>
+  <div class="dock">
+    <button class="btn alt" id="start">ابدأ</button>
+    <button class="orb busy" id="mic" aria-label="اتكلم" disabled><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12h-2z"/></svg></button>
+    <button class="btn alt" id="end" disabled>إنهاء وتقييم</button>
+  </div>
+  <p class="status" id="st">دوس على الميكروفون، اتكلم، ودوس تاني لما تخلّص.</p>
+  <div class="typed" id="typed"><input id="tin" class="en" placeholder="Type your answer…"><button class="btn" id="tsend">ابعت</button></div>
+  <div id="report"></div>
+</section>
+
+<section class="view" id="listen">
+  <p>حوارات قصيرة بصوتين، تسمعها في السماعة وانت ماشي أو سايق. في وضع «التقليد» بيسكت بعد كل جملة عشان تعيدها بصوتك بنفس النغمة.</p>
+  <div class="row">
+    <div><label for="lscen">الموقف</label><select id="lscen"></select></div>
+    <div><label for="lrate">السرعة</label><select id="lrate"><option value="0.8">بطيء</option><option value="0.9" selected>هادي</option><option value="1">طبيعي</option><option value="1.1">سريع</option></select></div>
+  </div>
+  <div class="dock">
+    <button class="btn acc" id="lplay">شغّل حوار</button>
+    <button class="btn alt" id="lshadow">وضع التقليد: مقفول</button>
+    <button class="btn alt" id="lloop">تشغيل متواصل: مقفول</button>
+    <button class="btn alt" id="lstop">وقف</button>
+  </div>
+  <p class="status" id="lst"></p>
+  <div class="card" id="dlg" hidden></div>
+</section>
+
+<section class="view" id="words">
+  <p>الجمل المفيدة اللي طلعت من محادثاتك. راجعها كل يوم — اللي تعرفه بيبعد، واللي بتنساه بيرجعلك.</p>
+  <div class="dock"><button class="btn acc" id="wplay">اسمع جمل النهارده</button></div>
+  <div id="wlist"></div>
+</section>
+
+<section class="view" id="set">
+  <div class="card"><h3>مفتاح Claude API</h3>
+  <p>التطبيق بيكلم Claude مباشرة. هات مفتاح من console.anthropic.com وحطه هنا. بيتخزن على موبايلك بس.</p>
+  <input id="key" class="en" type="password" placeholder="sk-ant-..." autocomplete="off">
+  <div class="row" style="margin-top:10px"><div><label for="cm">موديل المحادثة</label><input id="cm" class="en"></div><div><label for="em">موديل التقييم</label><input id="em" class="en"></div></div>
+  <p><label><input type="checkbox" id="hf" style="width:auto;min-height:0"> محادثة بدون إيد (يسمعك تلقائي بعد ما يخلّص كلامه)</label></p>
+  <p><label><input type="checkbox" id="slow" style="width:auto;min-height:0"> صوت أبطأ شوية</label></p>
+  <button class="btn acc" id="ssave">احفظ وجرّب</button>
+  <p class="status" id="sst"></p></div>
+  <div class="card"><h3>نسخة احتياطية</h3><p>انسخ النص ده واحفظه لو هتغيّر الموبايل، والصقه هنا عشان ترجّع تقدّمك.</p>
+  <textarea id="bk" class="en" rows="3"></textarea>
+  <div class="dock"><button class="btn alt" id="export">اعرض نسختي</button><button class="btn alt" id="import">رجّع النسخة</button></div></div>
+  <p style="text-align:center;color:var(--mute);font-size:13px">Speak Up · by Ahmed Eldegwy</p>
+</section>
+
+<section class="view" id="prog">
+  <div id="pbody"></div>
+</section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

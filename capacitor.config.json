@@ -1,0 +1,6 @@
+{
+  "appId": "com.eldegwy.speakup",
+  "appName": "Speak Up",
+  "webDir": "www",
+  "plugins": { "CapacitorHttp": { "enabled": true } }
+}
