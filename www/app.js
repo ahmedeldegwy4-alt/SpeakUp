@@ -697,7 +697,7 @@
   // src/adapters.js
   var KEY = "speakup_settings";
   var SET = Object.assign(
-    { provider: "free", apiKey: "", chatModel: "", evalModel: "", handsFree: true, slow: false },
+    { provider: "gemini", apiKey: "", chatModel: "", evalModel: "", handsFree: true, slow: false },
     (() => {
       try {
         return JSON.parse(localStorage.getItem(KEY) || "{}");
@@ -706,7 +706,7 @@
       }
     })()
   );
-  if (!SET.provider) SET.provider = SET.apiKey ? "claude" : "free";
+  if (!SET.provider || SET.provider === "free") SET.provider = "gemini";
   var saveSet = () => {
     try {
       localStorage.setItem(KEY, JSON.stringify(SET));
@@ -758,8 +758,8 @@
   }
   var sample = {
     async json(input, opts = {}) {
-      const p = SET.provider || "free";
-      if (p !== "free" && !SET.apiKey) throw { code: "no_key" };
+      const p = SET.provider === "claude" ? "claude" : "gemini";
+      if (!SET.apiKey) throw { code: "no_key" };
       const messages = typeof input === "string" ? [{ role: "user", content: input }] : input;
       const ev = opts.modelTier === "complex";
       const model = (ev ? SET.evalModel : SET.chatModel) || DEF[p][ev ? 1 : 0];
@@ -887,19 +887,18 @@
   // src/main.js
   {
     let errMsg = function(e) {
-      if (e && e.code === "no_key") return "\u062D\u0637 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0623\u0648\u0644\u060C \u0623\u0648 \u0627\u062E\u062A\u0627\u0631 \xAB\u0645\u062C\u0627\u0646\u064A \u0628\u062F\u0648\u0646 \u0645\u0641\u062A\u0627\u062D\xBB.";
-      if (e && e.code === "busy") return "\u0627\u0644\u0633\u064A\u0631\u0641\u0631 \u0627\u0644\u0645\u062C\u0627\u0646\u064A \u0632\u062D\u0645\u0629 \u062F\u0644\u0648\u0642\u062A\u064A. \u0627\u0633\u062A\u0646\u0649 \u062F\u0642\u064A\u0642\u0629 \u0648\u062C\u0631\u0651\u0628\u060C \u0623\u0648 \u0627\u0633\u062A\u062E\u062F\u0645 \u0645\u0641\u062A\u0627\u062D Gemini \u0627\u0644\u0645\u062C\u0627\u0646\u064A \u0645\u0646 \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A.";
+      if (e && e.code === "no_key") return "\u062D\u0637 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \xAB\u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A\xBB \u0627\u0644\u0623\u0648\u0644.";
+      if (e && e.code === "busy") return "\u0648\u0635\u0644\u062A \u0644\u062D\u062F \u0627\u0644\u0627\u0633\u062A\u062E\u062F\u0627\u0645 \u0627\u0644\u0645\u062C\u0627\u0646\u064A \u0641\u064A \u0627\u0644\u062F\u0642\u064A\u0642\u0629. \u0627\u0633\u062A\u0646\u0649 \u062F\u0642\u064A\u0642\u0629 \u0648\u0643\u0645\u0651\u0644.";
       if (e && e.code === "api") return "\u062E\u0637\u0623 \u0645\u0646 \u062E\u062F\u0645\u0629 \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064A: " + e.message;
       return "\u0645\u0641\u064A\u0634 \u0625\u0646\u062A\u0631\u0646\u062A \u0623\u0648 \u062D\u0635\u0644\u062A \u0645\u0634\u0643\u0644\u0629. \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A.";
     }, setupSettings = function() {
       const show = () => {
         const p = $("#prov").value;
-        $("#keybox").hidden = p === "free";
-        $("#keyhelp").textContent = p === "gemini" ? "\u0645\u0641\u062A\u0627\u062D \u0645\u062C\u0627\u0646\u064A \u0645\u0646 aistudio.google.com \u2190 Get API key. \u0645\u0634 \u0645\u062D\u062A\u0627\u062C \u0643\u0627\u0631\u062A." : p === "claude" ? "\u0645\u0641\u062A\u0627\u062D \u0645\u062F\u0641\u0648\u0639 \u0645\u0646 platform.claude.com \u2190 Settings \u2190 API keys." : "";
+        $("#keyhelp").textContent = p === "gemini" ? "\u0645\u062C\u0627\u0646\u064A: \u0627\u0641\u062A\u062D aistudio.google.com \u0628\u062D\u0633\u0627\u0628 \u062C\u0648\u062C\u0644 \u2190 Get API key \u2190 Create API key\u060C \u0648\u0627\u0646\u0633\u062E\u0647 \u0647\u0646\u0627." : p === "claude" ? "\u0645\u0641\u062A\u0627\u062D \u0645\u062F\u0641\u0648\u0639 \u0645\u0646 platform.claude.com \u2190 Settings \u2190 API keys." : "";
         $("#cm").placeholder = DEF[p][0];
         $("#em").placeholder = DEF[p][1];
       };
-      $("#prov").value = SET.provider || "free";
+      $("#prov").value = SET.provider === "claude" ? "claude" : "gemini";
       $("#key").value = SET.apiKey;
       $("#cm").value = SET.chatModel;
       $("#em").value = SET.evalModel;
@@ -1053,7 +1052,7 @@ Answer ONLY with JSON: {"reply":"your next spoken line","fix":"a corrected, natu
     (async () => {
       await load();
       setupSettings();
-      if (SET.provider !== "free" && !SET.apiKey) {
+      if (!SET.apiKey) {
         document.querySelector("nav button[data-v=set]").click();
       }
       dict.onPartial(({ text }) => {

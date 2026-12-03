@@ -35,17 +35,17 @@ async function load(){
 (async()=>{
   await load();
   setupSettings();
-  if(SET.provider!=='free'&&!SET.apiKey){document.querySelector('nav button[data-v=set]').click()}
+  if(!SET.apiKey){document.querySelector('nav button[data-v=set]').click()}
   dict.onPartial(({text})=>{$('#partial').textContent=(heard?heard+' ':'')+text});
   dict.onFinal(({text})=>{heard+=(heard?' ':'')+text;$('#partial').textContent=heard});
   dict.onState(({state,reason})=>{listening=state==='listening';$('#mic').classList.toggle('live',listening);
     if(state==='idle'&&reason==='ended'&&scen&&!busy){const t=heard;heard='';$('#partial').textContent='';if(t.trim())sendMine(t);else $('#st').textContent='ماسمعتش حاجة — دوس الميكروفون وجرّب تاني.'}});
 })();
 
-function errMsg(e){if(e&&e.code==='no_key')return 'حط المفتاح في الإعدادات الأول، أو اختار «مجاني بدون مفتاح».';if(e&&e.code==='busy')return 'السيرفر المجاني زحمة دلوقتي. استنى دقيقة وجرّب، أو استخدم مفتاح Gemini المجاني من الإعدادات.';if(e&&e.code==='api')return 'خطأ من خدمة الذكاء الاصطناعي: '+e.message;return 'مفيش إنترنت أو حصلت مشكلة. جرّب تاني.'}
+function errMsg(e){if(e&&e.code==='no_key')return 'حط المفتاح في «الإعدادات» الأول.';if(e&&e.code==='busy')return 'وصلت لحد الاستخدام المجاني في الدقيقة. استنى دقيقة وكمّل.';if(e&&e.code==='api')return 'خطأ من خدمة الذكاء الاصطناعي: '+e.message;return 'مفيش إنترنت أو حصلت مشكلة. جرّب تاني.'}
 function setupSettings(){
-  const show=()=>{const p=$('#prov').value;$('#keybox').hidden=p==='free';$('#keyhelp').textContent=p==='gemini'?'مفتاح مجاني من aistudio.google.com ← Get API key. مش محتاج كارت.':p==='claude'?'مفتاح مدفوع من platform.claude.com ← Settings ← API keys.':'';$('#cm').placeholder=DEF[p][0];$('#em').placeholder=DEF[p][1]};
-  $('#prov').value=SET.provider||'free';$('#key').value=SET.apiKey;$('#cm').value=SET.chatModel;$('#em').value=SET.evalModel;$('#hf').checked=SET.handsFree;$('#slow').checked=SET.slow;show();
+  const show=()=>{const p=$('#prov').value;$('#keyhelp').textContent=p==='gemini'?'مجاني: افتح aistudio.google.com بحساب جوجل ← Get API key ← Create API key، وانسخه هنا.':p==='claude'?'مفتاح مدفوع من platform.claude.com ← Settings ← API keys.':'';$('#cm').placeholder=DEF[p][0];$('#em').placeholder=DEF[p][1]};
+  $('#prov').value=SET.provider==='claude'?'claude':'gemini';$('#key').value=SET.apiKey;$('#cm').value=SET.chatModel;$('#em').value=SET.evalModel;$('#hf').checked=SET.handsFree;$('#slow').checked=SET.slow;show();
   $('#prov').onchange=()=>{$('#cm').value='';$('#em').value='';show()};
   $('#ssave').onclick=async()=>{SET.provider=$('#prov').value;SET.apiKey=$('#key').value.trim();SET.chatModel=$('#cm').value.trim();SET.evalModel=$('#em').value.trim();SET.handsFree=$('#hf').checked;SET.slow=$('#slow').checked;saveSet();
     $('#sst').textContent='بيجرّب…';try{const r=await sample.json('Reply only with this JSON: {"ok":true}');$('#sst').textContent=r&&r.ok?'تمام — شغال. روح «كلّمني» وابدأ.':'اتحفظ.'}catch(e){$('#sst').textContent=errMsg(e)}};

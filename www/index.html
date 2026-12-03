@@ -17,11 +17,11 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
 .en{direction:ltr;text-align:left;font-family:Manrope,"IBM Plex Sans Arabic",sans-serif}
-header{background:var(--sky);padding:calc(18px + env(safe-area-inset-top)) max(5vw,16px) 0}
+header{background:var(--sky);padding:calc(14px + max(30px, env(safe-area-inset-top), var(--safe-area-inset-top, 0px))) max(5vw,16px) 0}
 h1{margin:0;font:800 30px/1.1 Manrope,sans-serif;letter-spacing:-.5px}
 .sub{margin:4px 0 12px;color:var(--mute);font-size:14px}
-nav{display:flex;gap:4px;overflow-x:auto}
-nav button{flex:none;border:0;background:none;color:var(--ink);font:600 15px "IBM Plex Sans Arabic";padding:12px 14px;border-radius:12px 12px 0 0;cursor:pointer;min-height:44px}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav button{flex:none;border:0;background:none;color:var(--ink);font:600 14px "IBM Plex Sans Arabic";padding:12px 10px;border-radius:12px 12px 0 0;cursor:pointer;min-height:44px}
 nav button.on{background:var(--bg)}
 main{max-width:760px;margin:0 auto;padding:18px max(4vw,14px) 60px}
 .view{display:none}.view.on{display:block}
@@ -126,7 +126,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px;borde
 <section class="view" id="set">
   <div class="card"><h3>مصدر الذكاء الاصطناعي</h3>
   <label for="prov">اختار</label>
-  <select id="prov"><option value="free">مجاني بدون مفتاح (أبطأ شوية)</option><option value="gemini">Gemini — مفتاح مجاني (أنصح بيه)</option><option value="claude">Claude — مفتاح مدفوع (أدق تقييم)</option></select>
+  <select id="prov"><option value="gemini">Gemini — مفتاح مجاني</option><option value="claude">Claude — مفتاح مدفوع (أدق تقييم)</option></select>
   <div id="keybox" style="margin-top:10px"><label for="key">المفتاح</label><input id="key" class="en" type="password" placeholder="API key" autocomplete="off"><p class="status" id="keyhelp" style="text-align:start"></p></div>
   <details style="margin:10px 0"><summary>إعدادات متقدمة</summary><div class="row" style="margin-top:10px"><div><label for="cm">موديل المحادثة</label><input id="cm" class="en"></div><div><label for="em">موديل التقييم</label><input id="em" class="en"></div></div></details>
   <p><label><input type="checkbox" id="hf" style="width:auto;min-height:0"> محادثة بدون إيد (يسمعك تلقائي بعد ما يخلّص كلامه)</label></p>

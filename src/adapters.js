@@ -2,9 +2,9 @@ import { SpeechRecognition } from '@capacitor-community/speech-recognition';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
 
 const KEY = 'speakup_settings';
-export const SET = Object.assign({ provider: 'free', apiKey: '', chatModel: '', evalModel: '', handsFree: true, slow: false },
+export const SET = Object.assign({ provider: 'gemini', apiKey: '', chatModel: '', evalModel: '', handsFree: true, slow: false },
   (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } })());
-if (!SET.provider) SET.provider = SET.apiKey ? 'claude' : 'free';
+if (!SET.provider || SET.provider === 'free') SET.provider = 'gemini';
 export const saveSet = () => { try { localStorage.setItem(KEY, JSON.stringify(SET)); } catch (e) {} };
 export const DEF = {
   free: ['openai', 'openai'],
@@ -41,8 +41,8 @@ async function openaiStyle(urls, key, model, messages, json) {
 }
 export const sample = {
   async json(input, opts = {}) {
-    const p = SET.provider || 'free';
-    if (p !== 'free' && !SET.apiKey) throw { code: 'no_key' };
+    const p = SET.provider === 'claude' ? 'claude' : 'gemini';
+    if (!SET.apiKey) throw { code: 'no_key' };
     const messages = typeof input === 'string' ? [{ role: 'user', content: input }] : input;
     const ev = opts.modelTier === 'complex';
     const model = (ev ? SET.evalModel : SET.chatModel) || DEF[p][ev ? 1 : 0];
