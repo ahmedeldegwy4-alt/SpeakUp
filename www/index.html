@@ -124,10 +124,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px;borde
 </section>
 
 <section class="view" id="set">
-  <div class="card"><h3>مفتاح Claude API</h3>
-  <p>التطبيق بيكلم Claude مباشرة. هات مفتاح من console.anthropic.com وحطه هنا. بيتخزن على موبايلك بس.</p>
-  <input id="key" class="en" type="password" placeholder="sk-ant-..." autocomplete="off">
-  <div class="row" style="margin-top:10px"><div><label for="cm">موديل المحادثة</label><input id="cm" class="en"></div><div><label for="em">موديل التقييم</label><input id="em" class="en"></div></div>
+  <div class="card"><h3>مصدر الذكاء الاصطناعي</h3>
+  <label for="prov">اختار</label>
+  <select id="prov"><option value="free">مجاني بدون مفتاح (أبطأ شوية)</option><option value="gemini">Gemini — مفتاح مجاني (أنصح بيه)</option><option value="claude">Claude — مفتاح مدفوع (أدق تقييم)</option></select>
+  <div id="keybox" style="margin-top:10px"><label for="key">المفتاح</label><input id="key" class="en" type="password" placeholder="API key" autocomplete="off"><p class="status" id="keyhelp" style="text-align:start"></p></div>
+  <details style="margin:10px 0"><summary>إعدادات متقدمة</summary><div class="row" style="margin-top:10px"><div><label for="cm">موديل المحادثة</label><input id="cm" class="en"></div><div><label for="em">موديل التقييم</label><input id="em" class="en"></div></div></details>
   <p><label><input type="checkbox" id="hf" style="width:auto;min-height:0"> محادثة بدون إيد (يسمعك تلقائي بعد ما يخلّص كلامه)</label></p>
   <p><label><input type="checkbox" id="slow" style="width:auto;min-height:0"> صوت أبطأ شوية</label></p>
   <button class="btn acc" id="ssave">احفظ وجرّب</button>

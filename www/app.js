@@ -697,7 +697,7 @@
   // src/adapters.js
   var KEY = "speakup_settings";
   var SET = Object.assign(
-    { apiKey: "", chatModel: "claude-haiku-5-5", evalModel: "claude-sonnet-5-5", handsFree: true, slow: false },
+    { provider: "free", apiKey: "", chatModel: "", evalModel: "", handsFree: true, slow: false },
     (() => {
       try {
         return JSON.parse(localStorage.getItem(KEY) || "{}");
@@ -706,29 +706,79 @@
       }
     })()
   );
+  if (!SET.provider) SET.provider = SET.apiKey ? "claude" : "free";
   var saveSet = () => {
     try {
       localStorage.setItem(KEY, JSON.stringify(SET));
     } catch (e) {
     }
   };
+  var DEF = {
+    free: ["openai", "openai"],
+    gemini: ["gemini-flash-latest", "gemini-flash-latest"],
+    claude: ["claude-haiku-5-5", "claude-sonnet-5-5"]
+  };
   function parseJSON(t) {
     t = String(t || "").replace(/```json|```/g, "");
     const a = t.indexOf("{"), b = t.lastIndexOf("}");
     return JSON.parse(a >= 0 ? t.slice(a, b + 1) : t);
   }
+  var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function openaiStyle(urls, key, model, messages, json) {
+    let lastErr = null;
+    for (const url of urls) {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const h = { "content-type": "application/json" };
+          if (key) h.authorization = "Bearer " + key;
+          const body = { model, messages };
+          if (json) body.response_format = { type: "json_object" };
+          const res = await fetch(url, { method: "POST", headers: h, body: JSON.stringify(body) });
+          if (res.status === 429 || res.status >= 500) {
+            lastErr = { code: "busy", message: "HTTP " + res.status };
+            await sleep(attempt ? 16e3 : 6e3);
+            continue;
+          }
+          const j = await res.json().catch(() => null);
+          if (!res.ok || !j) {
+            lastErr = { code: "api", message: j && j.error && (j.error.message || j.error) || "HTTP " + res.status };
+            break;
+          }
+          const c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+          if (c) return c;
+          lastErr = { code: "api", message: "empty" };
+          break;
+        } catch (e) {
+          lastErr = { code: "net", message: String(e && e.message || e) };
+          break;
+        }
+      }
+    }
+    throw lastErr || { code: "net" };
+  }
   var sample = {
     async json(input, opts = {}) {
-      if (!SET.apiKey) throw { code: "no_key" };
+      const p = SET.provider || "free";
+      if (p !== "free" && !SET.apiKey) throw { code: "no_key" };
       const messages = typeof input === "string" ? [{ role: "user", content: input }] : input;
-      const res = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-api-key": SET.apiKey, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
-        body: JSON.stringify({ model: opts.modelTier === "complex" ? SET.evalModel : SET.chatModel, max_tokens: opts.modelTier === "complex" ? 2e3 : 1200, messages })
-      });
-      const j = await res.json();
-      if (!res.ok) throw { code: "api", message: j.error && j.error.message || "HTTP " + res.status };
-      return parseJSON((j.content || []).filter((c) => c.type === "text").map((c) => c.text).join(""));
+      const ev = opts.modelTier === "complex";
+      const model = (ev ? SET.evalModel : SET.chatModel) || DEF[p][ev ? 1 : 0];
+      let text;
+      if (p === "claude") {
+        const res = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-api-key": SET.apiKey, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+          body: JSON.stringify({ model, max_tokens: ev ? 2e3 : 1200, messages })
+        });
+        const j = await res.json();
+        if (!res.ok) throw { code: "api", message: j.error && j.error.message || "HTTP " + res.status };
+        text = (j.content || []).filter((c) => c.type === "text").map((c) => c.text).join("");
+      } else if (p === "gemini") {
+        text = await openaiStyle(["https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"], SET.apiKey, model, messages, true);
+      } else {
+        text = await openaiStyle(["https://text.pollinations.ai/openai", "https://gen.pollinations.ai/v1/chat/completions"], SET.apiKey || "", model, messages, false);
+      }
+      return parseJSON(text);
     }
   };
   var ttsStop = false;
@@ -837,26 +887,42 @@
   // src/main.js
   {
     let errMsg = function(e) {
-      if (e && e.code === "no_key") return "\u062D\u0637 \u0645\u0641\u062A\u0627\u062D Claude API \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0623\u0648\u0644.";
-      if (e && e.code === "api") return "\u062E\u0637\u0623 \u0645\u0646 Claude API: " + e.message;
+      if (e && e.code === "no_key") return "\u062D\u0637 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0623\u0648\u0644\u060C \u0623\u0648 \u0627\u062E\u062A\u0627\u0631 \xAB\u0645\u062C\u0627\u0646\u064A \u0628\u062F\u0648\u0646 \u0645\u0641\u062A\u0627\u062D\xBB.";
+      if (e && e.code === "busy") return "\u0627\u0644\u0633\u064A\u0631\u0641\u0631 \u0627\u0644\u0645\u062C\u0627\u0646\u064A \u0632\u062D\u0645\u0629 \u062F\u0644\u0648\u0642\u062A\u064A. \u0627\u0633\u062A\u0646\u0649 \u062F\u0642\u064A\u0642\u0629 \u0648\u062C\u0631\u0651\u0628\u060C \u0623\u0648 \u0627\u0633\u062A\u062E\u062F\u0645 \u0645\u0641\u062A\u0627\u062D Gemini \u0627\u0644\u0645\u062C\u0627\u0646\u064A \u0645\u0646 \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A.";
+      if (e && e.code === "api") return "\u062E\u0637\u0623 \u0645\u0646 \u062E\u062F\u0645\u0629 \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064A: " + e.message;
       return "\u0645\u0641\u064A\u0634 \u0625\u0646\u062A\u0631\u0646\u062A \u0623\u0648 \u062D\u0635\u0644\u062A \u0645\u0634\u0643\u0644\u0629. \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A.";
     }, setupSettings = function() {
+      const show = () => {
+        const p = $("#prov").value;
+        $("#keybox").hidden = p === "free";
+        $("#keyhelp").textContent = p === "gemini" ? "\u0645\u0641\u062A\u0627\u062D \u0645\u062C\u0627\u0646\u064A \u0645\u0646 aistudio.google.com \u2190 Get API key. \u0645\u0634 \u0645\u062D\u062A\u0627\u062C \u0643\u0627\u0631\u062A." : p === "claude" ? "\u0645\u0641\u062A\u0627\u062D \u0645\u062F\u0641\u0648\u0639 \u0645\u0646 platform.claude.com \u2190 Settings \u2190 API keys." : "";
+        $("#cm").placeholder = DEF[p][0];
+        $("#em").placeholder = DEF[p][1];
+      };
+      $("#prov").value = SET.provider || "free";
       $("#key").value = SET.apiKey;
       $("#cm").value = SET.chatModel;
       $("#em").value = SET.evalModel;
       $("#hf").checked = SET.handsFree;
       $("#slow").checked = SET.slow;
+      show();
+      $("#prov").onchange = () => {
+        $("#cm").value = "";
+        $("#em").value = "";
+        show();
+      };
       $("#ssave").onclick = async () => {
+        SET.provider = $("#prov").value;
         SET.apiKey = $("#key").value.trim();
-        SET.chatModel = $("#cm").value.trim() || "claude-haiku-5-5";
-        SET.evalModel = $("#em").value.trim() || "claude-sonnet-5-5";
+        SET.chatModel = $("#cm").value.trim();
+        SET.evalModel = $("#em").value.trim();
         SET.handsFree = $("#hf").checked;
         SET.slow = $("#slow").checked;
         saveSet();
-        $("#sst").textContent = "\u0628\u064A\u062C\u0631\u0651\u0628 \u0627\u0644\u0645\u0641\u062A\u0627\u062D\u2026";
+        $("#sst").textContent = "\u0628\u064A\u062C\u0631\u0651\u0628\u2026";
         try {
-          const r = await sample.json('Reply only with JSON {"ok":true}');
-          $("#sst").textContent = r && r.ok ? "\u062A\u0645\u0627\u0645 \u2014 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0634\u063A\u0627\u0644. \u0631\u0648\u062D \xAB\u0643\u0644\u0651\u0645\u0646\u064A\xBB \u0648\u0627\u0628\u062F\u0623." : "\u0627\u062A\u062D\u0641\u0638.";
+          const r = await sample.json('Reply only with this JSON: {"ok":true}');
+          $("#sst").textContent = r && r.ok ? "\u062A\u0645\u0627\u0645 \u2014 \u0634\u063A\u0627\u0644. \u0631\u0648\u062D \xAB\u0643\u0644\u0651\u0645\u0646\u064A\xBB \u0648\u0627\u0628\u062F\u0623." : "\u0627\u062A\u062D\u0641\u0638.";
         } catch (e) {
           $("#sst").textContent = errMsg(e);
         }
@@ -987,7 +1053,7 @@ Answer ONLY with JSON: {"reply":"your next spoken line","fix":"a corrected, natu
     (async () => {
       await load();
       setupSettings();
-      if (!SET.apiKey) {
+      if (SET.provider !== "free" && !SET.apiKey) {
         document.querySelector("nav button[data-v=set]").click();
       }
       dict.onPartial(({ text }) => {

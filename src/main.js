@@ -1,4 +1,4 @@
-import {sample,tts,dict,SET,saveSet} from './adapters.js';
+import {sample,tts,dict,SET,saveSet,DEF} from './adapters.js';
 
 {
 const SC=[
@@ -35,18 +35,20 @@ async function load(){
 (async()=>{
   await load();
   setupSettings();
-  if(!SET.apiKey){document.querySelector('nav button[data-v=set]').click()}
+  if(SET.provider!=='free'&&!SET.apiKey){document.querySelector('nav button[data-v=set]').click()}
   dict.onPartial(({text})=>{$('#partial').textContent=(heard?heard+' ':'')+text});
   dict.onFinal(({text})=>{heard+=(heard?' ':'')+text;$('#partial').textContent=heard});
   dict.onState(({state,reason})=>{listening=state==='listening';$('#mic').classList.toggle('live',listening);
     if(state==='idle'&&reason==='ended'&&scen&&!busy){const t=heard;heard='';$('#partial').textContent='';if(t.trim())sendMine(t);else $('#st').textContent='ماسمعتش حاجة — دوس الميكروفون وجرّب تاني.'}});
 })();
 
-function errMsg(e){if(e&&e.code==='no_key')return 'حط مفتاح Claude API في الإعدادات الأول.';if(e&&e.code==='api')return 'خطأ من Claude API: '+e.message;return 'مفيش إنترنت أو حصلت مشكلة. جرّب تاني.'}
+function errMsg(e){if(e&&e.code==='no_key')return 'حط المفتاح في الإعدادات الأول، أو اختار «مجاني بدون مفتاح».';if(e&&e.code==='busy')return 'السيرفر المجاني زحمة دلوقتي. استنى دقيقة وجرّب، أو استخدم مفتاح Gemini المجاني من الإعدادات.';if(e&&e.code==='api')return 'خطأ من خدمة الذكاء الاصطناعي: '+e.message;return 'مفيش إنترنت أو حصلت مشكلة. جرّب تاني.'}
 function setupSettings(){
-  $('#key').value=SET.apiKey;$('#cm').value=SET.chatModel;$('#em').value=SET.evalModel;$('#hf').checked=SET.handsFree;$('#slow').checked=SET.slow;
-  $('#ssave').onclick=async()=>{SET.apiKey=$('#key').value.trim();SET.chatModel=$('#cm').value.trim()||'claude-haiku-5-5';SET.evalModel=$('#em').value.trim()||'claude-sonnet-5-5';SET.handsFree=$('#hf').checked;SET.slow=$('#slow').checked;saveSet();
-    $('#sst').textContent='بيجرّب المفتاح…';try{const r=await sample.json('Reply only with JSON {"ok":true}');$('#sst').textContent=r&&r.ok?'تمام — المفتاح شغال. روح «كلّمني» وابدأ.':'اتحفظ.'}catch(e){$('#sst').textContent=errMsg(e)}};
+  const show=()=>{const p=$('#prov').value;$('#keybox').hidden=p==='free';$('#keyhelp').textContent=p==='gemini'?'مفتاح مجاني من aistudio.google.com ← Get API key. مش محتاج كارت.':p==='claude'?'مفتاح مدفوع من platform.claude.com ← Settings ← API keys.':'';$('#cm').placeholder=DEF[p][0];$('#em').placeholder=DEF[p][1]};
+  $('#prov').value=SET.provider||'free';$('#key').value=SET.apiKey;$('#cm').value=SET.chatModel;$('#em').value=SET.evalModel;$('#hf').checked=SET.handsFree;$('#slow').checked=SET.slow;show();
+  $('#prov').onchange=()=>{$('#cm').value='';$('#em').value='';show()};
+  $('#ssave').onclick=async()=>{SET.provider=$('#prov').value;SET.apiKey=$('#key').value.trim();SET.chatModel=$('#cm').value.trim();SET.evalModel=$('#em').value.trim();SET.handsFree=$('#hf').checked;SET.slow=$('#slow').checked;saveSet();
+    $('#sst').textContent='بيجرّب…';try{const r=await sample.json('Reply only with this JSON: {"ok":true}');$('#sst').textContent=r&&r.ok?'تمام — شغال. روح «كلّمني» وابدأ.':'اتحفظ.'}catch(e){$('#sst').textContent=errMsg(e)}};
   $('#export').onclick=()=>{$('#bk').value=JSON.stringify(P)};
   $('#import').onclick=()=>{try{const v=JSON.parse($('#bk').value);if(Array.isArray(v.sessions)){P=Object.assign(P,v);save();$('#sst').textContent='رجعت بياناتك.'}}catch(e){$('#sst').textContent='النص ده مش نسخة صحيحة.'}};
 }
